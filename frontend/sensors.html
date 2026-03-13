@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Sensors - MinSafe AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#blue-grad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <defs>
+                        <linearGradient id="blue-grad" x1="0" y1="0" x2="24" y2="24">
+                            <stop offset="0%" stop-color="#58a6ff"/>
+                            <stop offset="100%" stop-color="#79c0ff"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                </svg>
+                <h2>MinSafe AI</h2>
+            </div>
+            
+            <ul class="nav-links">
+                <li class="nav-item"><a href="dashboard.html" class="nav-link">Dashboard Overview</a></li>
+                <li class="nav-item"><a href="sensors.html" class="nav-link active">Live Sensors</a></li>
+                <li class="nav-item"><a href="prediction.html" class="nav-link">Risk Prediction</a></li>
+                <li class="nav-item"><a href="alerts.html" class="nav-link">Alert Database</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <h1>Hardware Sensor Telemetry</h1>
+                    <p class="text-muted">Real-time IoT feeds from deployed pit sensors</p>
+                </div>
+                <div class="user-profile">
+                    <span class="user-name">User</span>
+                    <div class="avatar">U</div>
+                    <a href="#" class="btn btn-primary" id="logoutBtn" style="padding: 0.5rem 1rem; border-radius: 4px; margin-left: 10px;">Logout</a>
+                </div>
+            </header>
+
+            <div class="dashboard-grid" id="sensorGrid">
+                <!-- Sensors injected here -->
+                <div class="col-span-12 text-center text-muted" id="loadingSensors">Connecting to sensor gateway...</div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/main.js"></script>
+    <script>
+        async function fetchSensors() {
+            try {
+                const sensors = await fetchAPI('/sensors');
+                const grid = document.getElementById('sensorGrid');
+                
+                document.getElementById('loadingSensors')?.remove();
+                
+                // Clear existing except if we want to animate, but for simplicity we replace
+                grid.innerHTML = '';
+                
+                sensors.forEach(s => {
+                    const card = document.createElement('div');
+                    card.className = 'card col-span-3 status-card';
+                    card.style.borderTop = `4px solid ${s.status === 'Danger' ? 'var(--danger)' : (s.status === 'Warning' ? 'var(--warning)' : 'var(--success)')}`;
+                    
+                    card.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: start;">
+                            <span class="title">${s.id} - ${s.type}</span>
+                            <span class="${getBadgeClass(s.status)}">${s.status}</span>
+                        </div>
+                        <span class="value">${s.value} <span style="font-size: 1rem; color: var(--text-secondary);">${s.unit}</span></span>
+                    `;
+                    grid.appendChild(card);
+                });
+            } catch (error) {
+                console.error("Sensor fetch error", error);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchSensors();
+            // Pulse every 3 seconds to simulate real time IoT
+            setInterval(fetchSensors, 3000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alerts Log - MinSafe AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#blue-grad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <defs>
+                        <linearGradient id="blue-grad" x1="0" y1="0" x2="24" y2="24">
+                            <stop offset="0%" stop-color="#58a6ff"/>
+                            <stop offset="100%" stop-color="#79c0ff"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                </svg>
+                <h2>MinSafe AI</h2>
+            </div>
+            
+            <ul class="nav-links">
+                <li class="nav-item"><a href="dashboard.html" class="nav-link">Dashboard Overview</a></li>
+                <li class="nav-item"><a href="sensors.html" class="nav-link">Live Sensors</a></li>
+                <li class="nav-item"><a href="prediction.html" class="nav-link">Risk Prediction</a></li>
+                <li class="nav-item"><a href="alerts.html" class="nav-link active">Alert Database</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <h1>Warning & Alert History</h1>
+                    <p class="text-muted">Log of all automatically and manually generated high-risk alerts</p>
+                </div>
+                <div class="user-profile">
+                    <span class="user-name">User</span>
+                    <div class="avatar">U</div>
+                    <a href="#" class="btn btn-primary" id="logoutBtn" style="padding: 0.5rem 1rem; border-radius: 4px; margin-left: 10px;">Logout</a>
+                </div>
+            </header>
+
+            <div class="dashboard-grid">
+                <div class="card col-span-12">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Risk Level</th>
+                                <th>Message / Details</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alertsTableBody">
+                            <tr><td colspan="5" class="text-center text-muted">Loading alerts...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const alerts = await fetchAPI('/alerts');
+                const tbody = document.getElementById('alertsTableBody');
+                
+                if (alerts.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No alerts recorded yet.</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = '';
+                alerts.forEach(a => {
+                    const statusBadge = a.status === 'Resolved' ? 'badge-success' : 'badge-danger';
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${formatDate(a.timestamp)}</td>
+                        <td><span class="${getBadgeClass(a.risk_level)}">${a.risk_level}</span></td>
+                        <td>${a.message}</td>
+                        <td><span class="${statusBadge}">${a.status}</span></td>
+                        <td><button class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.8rem; background: transparent; border: 1px solid var(--panel-border); color: var(--text-primary); cursor: pointer;" onclick="alert('In a real app, this would mark the alert as resolved.')">Mark Resolved</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (error) {
+                document.getElementById('alertsTableBody').innerHTML = `<tr><td colspan="5" class="text-center text-danger">Failed to load alerts: ${error.message}</td></tr>`;
+            }
+        });
+    </script>
+</body>
+</html>

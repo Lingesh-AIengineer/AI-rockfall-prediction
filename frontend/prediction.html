@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Risk Prediction - MinSafe AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#blue-grad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <defs>
+                        <linearGradient id="blue-grad" x1="0" y1="0" x2="24" y2="24">
+                            <stop offset="0%" stop-color="#58a6ff"/>
+                            <stop offset="100%" stop-color="#79c0ff"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                </svg>
+                <h2>MinSafe AI</h2>
+            </div>
+            
+            <ul class="nav-links">
+                <li class="nav-item"><a href="dashboard.html" class="nav-link">Dashboard Overview</a></li>
+                <li class="nav-item"><a href="sensors.html" class="nav-link">Live Sensors</a></li>
+                <li class="nav-item"><a href="prediction.html" class="nav-link active">Risk Prediction</a></li>
+                <li class="nav-item"><a href="alerts.html" class="nav-link">Alert Database</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <h1>AI Modeling & Prediction</h1>
+                    <p class="text-muted">Run manual simulations using the Scikit-Learn Model</p>
+                </div>
+                <div class="user-profile">
+                    <span class="user-name">Engineer</span>
+                    <div class="avatar">E</div>
+                    <a href="#" class="btn btn-primary" id="logoutBtn" style="padding: 0.5rem 1rem; border-radius: 4px; margin-left: 10px;">Logout</a>
+                </div>
+            </header>
+
+            <div class="dashboard-grid">
+                <!-- Prediction Form -->
+                <div class="card col-span-6">
+                    <h3>Manual Parameter Entry</h3>
+                    <p class="text-muted mb-4" style="font-size: 0.9rem;">Input current geological and weather parameters to calculate immediate rockfall probability.</p>
+                    
+                    <form id="predictForm">
+                        <div class="form-group">
+                            <label for="slope_angle">Slope Angle (degrees: 30-80)</label>
+                            <input type="number" id="slope_angle" step="0.1" value="45.5" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="rainfall">Rainfall (mm: 0-200)</label>
+                            <input type="number" id="rainfall" step="0.1" value="12.0" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="vibration">Vibration (mm/s: 0-50)</label>
+                            <input type="number" id="vibration" step="0.1" value="5.2" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="rock_stability">Rock Stability Index (0-100, higher is safer)</label>
+                            <input type="number" id="rock_stability" step="0.1" value="85.0" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="drone_score">Drone Image Risk Score (0-10, AI vision analysis)</label>
+                            <input type="number" id="drone_score" step="0.1" value="2.5" required>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary" id="runPredictionBtn">Run ML Prediction</button>
+                    </form>
+                </div>
+
+                <!-- Prediction Result -->
+                <div class="card col-span-6" style="display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
+                    <h3 style="align-self: flex-start; margin-bottom: auto;">Simulation Output</h3>
+                    
+                    <div id="resultContainer" style="display: none; width: 100%;">
+                        <div style="font-size: 4rem; font-weight: 700; margin-bottom: 1rem;" id="resultRiskLevel">High</div>
+                        <div style="font-size: 1.2rem; margin-bottom: 2rem;">
+                            Model Confidence: <strong id="resultProbability">94.2%</strong>
+                        </div>
+                        
+                        <p class="text-muted" style="max-width: 80%; margin: 0 auto;">
+                            Results are stored in the database. High risk predictions will automatically trigger alerts to managers.
+                        </p>
+                    </div>
+                    
+                    <div id="idleState" style="opacity: 0.5;">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 1rem;"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+                        <p>Awaiting parameters...</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/main.js"></script>
+    <script>
+        document.getElementById('predictForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('runPredictionBtn');
+            btn.textContent = 'Calculating...';
+            btn.disabled = true;
+            
+            const payload = {
+                slope_angle: document.getElementById('slope_angle').value,
+                rainfall: document.getElementById('rainfall').value,
+                vibration: document.getElementById('vibration').value,
+                rock_stability: document.getElementById('rock_stability').value,
+                drone_score: document.getElementById('drone_score').value
+            };
+            
+            try {
+                const data = await fetchAPI('/predict', {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                
+                document.getElementById('idleState').style.display = 'none';
+                document.getElementById('resultContainer').style.display = 'block';
+                
+                const levelEl = document.getElementById('resultRiskLevel');
+                levelEl.textContent = data.risk_level.toUpperCase() + ' RISK';
+                levelEl.className = data.risk_level === 'High' ? 'text-danger' : 
+                                   (data.risk_level === 'Medium' ? 'text-warning' : 'text-success');
+                
+                document.getElementById('resultProbability').textContent = (data.probability * 100).toFixed(2) + '%';
+                
+            } catch (error) {
+                alert('Prediction failed: ' + error.message);
+            } finally {
+                btn.textContent = 'Run ML Prediction';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
